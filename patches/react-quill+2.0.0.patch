@@ -1,26 +1,15 @@
-diff --git a/node_modules/react-quill/lib/index.js b/node_modules/react-quill/lib/index.js
-index 9bbe873..82294da 100644
---- a/node_modules/react-quill/lib/index.js
-+++ b/node_modules/react-quill/lib/index.js
-@@ -522,7 +522,7 @@
+diff --git a/node_modules/react-quill/lib/component.js b/node_modules/react-quill/lib/component.js
+index 9599299..9e5302a 100644
+--- a/node_modules/react-quill/lib/component.js
++++ b/node_modules/react-quill/lib/component.js
+@@ -216,7 +216,9 @@
  	},
  
- 	getEditorNode: function getEditorNode() {
--		return ReactDOM.findDOMNode(this.editor);
-+		return this.editor;
+ 	getEditor: function() {
+-		return this.editor;
++		if (this.editor) return this.editor;
++		var editor = Quill.find(ReactDOM.findDOMNode(this.editorRef));
++		return editor;
  	},
  
- 	/*
-diff --git a/node_modules/react-quill/lib/mixin.js b/node_modules/react-quill/lib/mixin.js
-index 325a7a4..5b1031b 100644
---- a/node_modules/react-quill/lib/mixin.js
-+++ b/node_modules/react-quill/lib/mixin.js
-@@ -201,7 +201,7 @@
- 	},
- 
- 	getEditorNode: function getEditorNode() {
--		return ReactDOM.findDOMNode(this.editor);
-+		return this.editor;
- 	},
- 
- 	/*
+ 	getEditingArea: function() {
