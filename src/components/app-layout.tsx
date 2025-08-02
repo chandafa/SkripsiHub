@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
-import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot, ListTree, Image as ImageIcon, Edit } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot, ListTree, Image as ImageIcon, Edit, Upload } from 'lucide-react';
 import { Thesis, Chapter, Reference } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -12,12 +12,15 @@ import { useToast } from '@/hooks/use-toast';
 import ThesisEditor from '@/components/thesis-editor';
 import ReferenceManager from '@/components/reference-manager';
 import PreviewDialog from '@/components/preview-dialog';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const initialThesis: Thesis = {
   id: 'skripsi-1',
   title: 'Peran Kecerdasan Buatan dalam Meningkatkan Kualitas Pendidikan di Indonesia',
+  logo: undefined,
   abstract: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...',
   chapters: [
+    { id: 'cover', title: 'Halaman Sampul', content: '', status: 'completed' },
     { id: 'abstract', title: 'Abstrak', content: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...', status: 'in-progress' },
     { id: 'daftar-isi', title: 'Daftar Isi', content: 'Halaman ini akan terisi otomatis.', status: 'completed' },
     { id: 'daftar-tabel', title: 'Daftar Tabel', content: '', status: 'empty' },
@@ -43,11 +46,24 @@ export default function AppLayout() {
   const [showEditTitleDialog, setShowEditTitleDialog] = useState(false);
   const [newTitle, setNewTitle] = useState(thesis.title);
   const { toast } = useToast();
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setThesis(prev => ({ ...prev, logo: e.target?.result as string }));
+        toast({ title: 'Logo berhasil diunggah!' });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  
   const updateChapter = (chapterId: string, content: string, title?: string) => {
     setThesis(prev => ({
       ...prev,
@@ -105,7 +121,7 @@ export default function AppLayout() {
             <Bot size={24} className="text-primary" />
             <h1 className="text-xl font-bold font-headline">SkripsiHub</h1>
         </div>
-        <p className="text-sm text-muted-foreground mt-1">Your AI-powered thesis assistant.</p>
+        <p className="text-sm text-muted-foreground mt-1">Asisten skripsi berbasis AI.</p>
       </div>
       <nav className="flex-1 p-4 space-y-4 overflow-y-auto">
         <div>
@@ -116,6 +132,11 @@ export default function AppLayout() {
                   <Edit className='h-4 w-4'/>
               </Button>
           </div>
+          <input type="file" ref={logoInputRef} onChange={handleLogoUpload} accept="image/*" className="hidden" />
+           <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => logoInputRef.current?.click()}>
+            <Upload size={18} />
+            Impor Logo Kampus
+          </Button>
           <Button
             variant={activeView.type === 'references' ? 'secondary' : 'ghost'}
             className="w-full justify-start gap-2"
@@ -200,10 +221,22 @@ export default function AppLayout() {
           </div>
         </header>
         <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-            {activeView.type === 'chapter' && activeChapter ? (
+            {activeView.type === 'references' && <ReferenceManager references={thesis.references} onAdd={addReference} onDelete={deleteReference} />}
+            {activeView.type === 'chapter' && activeChapter && activeChapter.id === 'cover' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Halaman Sampul</CardTitle>
+                  <CardDescription>
+                    Halaman ini akan menampilkan logo kampus dan judul skripsi Anda. Impor logo melalui sidebar.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground italic">Tidak ada konten yang bisa diedit di sini. Preview di "Preview Skripsi".</p>
+                </CardContent>
+              </Card>
+            )}
+            {activeView.type === 'chapter' && activeChapter && activeChapter.id !== 'cover' && (
                 <ThesisEditor key={activeChapter.id} chapter={activeChapter} onUpdate={updateChapter} />
-            ) : (
-                <ReferenceManager references={thesis.references} onAdd={addReference} onDelete={deleteReference} />
             )}
         </div>
       </main>

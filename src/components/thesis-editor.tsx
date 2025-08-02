@@ -33,7 +33,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
   const [autosaveStatus, setAutosaveStatus] = useState<'hidden' | 'visible'>('hidden');
   const { toast } = useToast();
 
-  const isReadOnly = chapter.id === 'daftar-isi';
+  const isReadOnly = ['daftar-isi'].includes(chapter.id);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -164,7 +164,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
                                 <DialogHeader>
                                     <DialogTitle>Saran Kalimat Akademik</DialogTitle>
                                     <DialogDescription>Masukkan topik untuk mendapatkan saran kalimat atau kutipan relevan.</DialogDescription>
-                                </DialogHeader>
+                                </Header>
                                 <Input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Contoh: Etika penggunaan AI" />
                                 <DialogFooter>
                                     <Button onClick={handleSuggestPhrasing} disabled={isSuggesting}>

@@ -17,4 +17,5 @@ export interface Thesis {
   abstract: string;
   chapters: Chapter[];
   references: Reference[];
+  logo?: string; // data URI
 }

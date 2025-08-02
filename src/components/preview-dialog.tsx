@@ -8,7 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Eye, Printer, FileText } from 'lucide-react';
 import { saveAs } from 'file-saver';
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, AlignmentType } from 'docx';
 
 
 interface PreviewDialogProps {
@@ -19,12 +19,19 @@ interface PreviewDialogProps {
 const generateTableOfContents = (chapters: Chapter[]) => {
     let toc = '';
     chapters.forEach((chapter) => {
-      if (chapter.id !== 'daftar-isi') {
+      if (!['daftar-isi', 'cover'].includes(chapter.id)) {
         toc += `${chapter.title}\n`;
       }
     });
     return toc;
 };
+
+const dataUriToBuffer = (dataUri: string) => {
+    const base64 = dataUri.split(',')[1];
+    const buffer = Buffer.from(base64, 'base64');
+    return buffer;
+}
+
 
 export default function PreviewDialog({ thesis }: PreviewDialogProps) {
   const handlePrint = () => {
@@ -38,39 +45,98 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
     ];
 
     const tableOfContents = orderedChapters
-        .filter(c => c.id !== 'daftar-isi')
-        .flatMap(c => [new Paragraph({ text: c.title })]);
+        .filter(c => !['daftar-isi', 'cover'].includes(c.id))
+        .flatMap(c => [new Paragraph({ text: c.title, style: "Normal" })]);
+    
+    let logoImageRun: ImageRun | null = null;
+    if (thesis.logo) {
+        try {
+            const imageBuffer = dataUriToBuffer(thesis.logo);
+            logoImageRun = new ImageRun({
+                data: imageBuffer,
+                transformation: {
+                    width: 100,
+                    height: 100,
+                },
+            });
+        } catch (error) {
+            console.error("Error processing logo for Word export:", error);
+        }
+    }
 
     const children = [
+      // Cover Page
+      new Paragraph({
+          children: logoImageRun ? [logoImageRun] : [],
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 400 },
+          pageBreakBefore: false,
+      }),
       new Paragraph({
         children: [new TextRun({ text: thesis.title, bold: true, size: 32 })],
         heading: HeadingLevel.TITLE,
-        spacing: { after: 200 },
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 800, before: 400 },
       }),
-      ...orderedChapters.flatMap(chapter => [
-        new Paragraph({
-            children: [new TextRun({ text: chapter.title, bold: true, size: 24 })],
-            heading: HeadingLevel.H2,
-            spacing: { before: 400, after: 200 },
-            pageBreakBefore: chapter.id.startsWith('bab-') || ['daftar-pustaka', 'abstract', 'daftar-isi', 'daftar-tabel', 'daftar-gambar'].includes(chapter.id)
-        }),
-        ...(chapter.id === 'daftar-isi'
-          ? tableOfContents
-          : (chapter.content || '[Konten belum diisi]')
-              .split('\n')
-              .map(line => new Paragraph({ text: line }))
-        )
-      ]),
+
+      // Other chapters
+      ...orderedChapters.flatMap(chapter => {
+          if (chapter.id === 'cover') return []; // Skip cover page content
+          return [
+            new Paragraph({
+                children: [new TextRun({ text: chapter.title, bold: true, size: 24 })],
+                heading: HeadingLevel.H2,
+                spacing: { before: 400, after: 200 },
+                pageBreakBefore: chapter.id.startsWith('bab-') || ['daftar-pustaka', 'abstract', 'daftar-isi', 'daftar-tabel', 'daftar-gambar'].includes(chapter.id)
+            }),
+            ...(chapter.id === 'daftar-isi'
+            ? tableOfContents
+            : (chapter.content || '[Konten belum diisi]')
+                .split('\n')
+                .map(line => new Paragraph({ text: line, alignment: AlignmentType.JUSTIFIED }))
+            )
+        ]
+      }),
       new Paragraph({
         children: [new TextRun({ text: "Daftar Pustaka", bold: true, size: 24 })],
         heading: HeadingLevel.H2,
         spacing: { before: 400, after: 200 },
         pageBreakBefore: true,
       }),
-      ...thesis.references.map(ref => new Paragraph({ text: ref.content, bullet: { level: 0 } })),
+      ...thesis.references.map(ref => new Paragraph({ text: ref.content, bullet: { level: 0 }, alignment: AlignmentType.JUSTIFIED })),
     ];
 
     const doc = new Document({
+        styles: {
+            paragraphStyles: [
+                {
+                    id: "Normal",
+                    name: "Normal",
+                    basedOn: "Normal",
+                    next: "Normal",
+                    quickFormat: true,
+                    run: {
+                        font: "Times New Roman",
+                        size: 24, // 12pt
+                    },
+                },
+                 {
+                    id: "h2",
+                    name: "Heading 2",
+                    basedOn: "Normal",
+                    next: "Normal",
+                    quickFormat: true,
+                    run: {
+                        font: "Times New Roman",
+                        size: 28, // 14pt
+                        bold: true,
+                    },
+                     paragraph: {
+                         spacing: { before: 240, after: 120 },
+                     }
+                }
+            ],
+        },
         sections: [{
             children,
         }],
@@ -108,19 +174,25 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
           <ScrollArea className="h-full w-full rounded-md border">
               <div id="printable-area" className="p-8 printable-area">
                 <article className="prose prose-sm dark:prose-invert max-w-none">
-                    <h1 className="font-headline">{thesis.title}</h1>
+                    <div className="text-center">
+                        {thesis.logo && <img src={thesis.logo} alt="Campus Logo" className="mx-auto h-24 w-24 object-contain" />}
+                        <h1 className="font-headline mt-4">{thesis.title}</h1>
+                    </div>
                     <Separator className="my-6" />
                     
-                    {orderedChapters.map((chapter) => (
-                        <section key={chapter.id} className="mb-8 page-break-before">
-                            <h2 className="font-headline">{chapter.title}</h2>
-                            <div className="whitespace-pre-wrap text-foreground/90">
-                                {chapter.id === 'daftar-isi' 
-                                 ? generateTableOfContents(orderedChapters)
-                                 : chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
-                            </div>
-                        </section>
-                    ))}
+                    {orderedChapters.map((chapter) => {
+                        if (chapter.id === 'cover') return null;
+                        return (
+                            <section key={chapter.id} className="mb-8 page-break-before">
+                                <h2 className="font-headline">{chapter.title}</h2>
+                                <div className="whitespace-pre-wrap text-foreground/90 text-justify">
+                                    {chapter.id === 'daftar-isi' 
+                                     ? generateTableOfContents(orderedChapters)
+                                     : chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
+                                </div>
+                            </section>
+                        )
+                    })}
 
                     <Separator className="my-6" />
                     <h2 className="font-headline">Daftar Pustaka</h2>
