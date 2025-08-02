@@ -1,0 +1,162 @@
+"use client";
+
+import { useState, useMemo, useEffect } from 'react';
+import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot } from 'lucide-react';
+import { Thesis, Chapter, Reference } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import ThesisEditor from '@/components/thesis-editor';
+import ReferenceManager from '@/components/reference-manager';
+import PreviewDialog from '@/components/preview-dialog';
+
+const initialThesis: Thesis = {
+  id: 'skripsi-1',
+  title: 'Peran Kecerdasan Buatan dalam Meningkatkan Kualitas Pendidikan di Indonesia',
+  abstract: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...',
+  chapters: [
+    { id: 'abstract', title: 'Abstrak', content: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...', status: 'in-progress' },
+    { id: 'bab-1', title: 'BAB I: PENDAHULUAN', content: '', status: 'empty' },
+    { id: 'bab-2', title: 'BAB II: TINJAUAN PUSTAKA', content: '', status: 'empty' },
+    { id: 'bab-3', title: 'BAB III: METODOLOGI PENELITIAN', content: '', status: 'empty' },
+    { id: 'bab-4', title: 'BAB IV: HASIL DAN PEMBAHASAN', content: '', status: 'empty' },
+    { id: 'bab-5', title: 'BAB V: KESIMPULAN', content: '', status: 'empty' },
+  ],
+  references: [
+    { id: 'ref-1', type: 'manual', content: 'Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT press.' },
+    { id: 'ref-2', type: 'doi', content: '10.1109/5.771073' },
+  ],
+};
+
+type View = { type: 'chapter'; id: string } | { type: 'references' };
+
+export default function AppLayout() {
+  const [thesis, setThesis] = useState<Thesis>(initialThesis);
+  const [activeView, setActiveView] = useState<View>({ type: 'chapter', id: 'bab-1' });
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const updateChapter = (chapterId: string, content: string) => {
+    setThesis(prev => ({
+      ...prev,
+      chapters: prev.chapters.map(ch =>
+        ch.id === chapterId ? { ...ch, content, status: content ? 'in-progress' : 'empty' } : ch
+      ),
+    }));
+  };
+
+  const addReference = (ref: Omit<Reference, 'id'>) => {
+    setThesis(prev => ({
+      ...prev,
+      references: [...prev.references, { ...ref, id: `ref-${Date.now()}` }],
+    }));
+  };
+
+  const deleteReference = (refId: string) => {
+    setThesis(prev => ({
+      ...prev,
+      references: prev.references.filter(r => r.id !== refId),
+    }));
+  };
+  
+  const activeChapter = useMemo(() => {
+    if (activeView.type === 'chapter') {
+      return thesis.chapters.find(c => c.id === activeView.id);
+    }
+    return undefined;
+  }, [activeView, thesis.chapters]);
+
+  const chapterStatusIcon = (status: Chapter['status']) => {
+    switch (status) {
+      case 'completed':
+        return <CheckCircle2 className="text-green-500" />;
+      case 'in-progress':
+        return <Circle className="text-primary animate-pulse" />;
+      default:
+        return <Circle className="text-muted-foreground/50" />;
+    }
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-card text-card-foreground">
+      <div className="p-4 border-b">
+        <div className="flex items-center gap-2">
+            <Bot size={24} className="text-primary" />
+            <h1 className="text-xl font-bold font-headline">SkripsiHub</h1>
+        </div>
+        <p className="text-sm text-muted-foreground mt-1">Your AI-powered thesis assistant.</p>
+      </div>
+      <nav className="flex-1 p-4 space-y-4 overflow-y-auto">
+        <div>
+          <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">PROYEK SKRIPSI</h2>
+          <Button
+            variant={activeView.type === 'references' ? 'secondary' : 'ghost'}
+            className="w-full justify-start gap-2"
+            onClick={() => setActiveView({ type: 'references' })}
+          >
+            <Library size={18} />
+            Manajemen Referensi
+          </Button>
+        </div>
+        <div>
+          <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">BAB SKRIPSI</h2>
+          <div className="space-y-1">
+            {thesis.chapters.map(chapter => (
+              <Button
+                key={chapter.id}
+                variant={activeView.type === 'chapter' && activeView.id === chapter.id ? 'secondary' : 'ghost'}
+                className="w-full justify-between"
+                onClick={() => setActiveView({ type: 'chapter', id: chapter.id })}
+              >
+                <span className="truncate">{chapter.title}</span>
+                {chapterStatusIcon(chapter.status)}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </nav>
+      <div className="p-4 border-t">
+        <PreviewDialog thesis={thesis} />
+      </div>
+    </div>
+  );
+
+  if (!isMounted) {
+    return null; // or a loading spinner
+  }
+
+  return (
+    <div className="flex h-screen bg-background">
+      <div className="hidden md:block md:w-80 lg:w-96 border-r">
+        {sidebarContent}
+      </div>
+      <main className="flex-1 flex flex-col overflow-hidden">
+        <header className="flex items-center justify-between p-4 border-b md:justify-end">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" className="md:hidden">
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-80">
+              {sidebarContent}
+            </SheetContent>
+          </Sheet>
+          <div className="flex items-center gap-2">
+            {/* Future actions can go here */}
+          </div>
+        </header>
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+            {activeView.type === 'chapter' && activeChapter ? (
+                <ThesisEditor key={activeChapter.id} chapter={activeChapter} onUpdate={updateChapter} />
+            ) : (
+                <ReferenceManager references={thesis.references} onAdd={addReference} onDelete={deleteReference} />
+            )}
+        </div>
+      </main>
+    </div>
+  );
+}
