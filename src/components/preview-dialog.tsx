@@ -52,6 +52,7 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
             children: [new TextRun({ text: chapter.title, bold: true, size: 24 })],
             heading: HeadingLevel.H2,
             spacing: { before: 400, after: 200 },
+            pageBreakBefore: chapter.id.startsWith('bab-') || ['daftar-pustaka', 'abstract', 'daftar-isi', 'daftar-tabel', 'daftar-gambar'].includes(chapter.id)
         }),
         ...(chapter.id === 'daftar-isi'
           ? tableOfContents
@@ -64,6 +65,7 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
         children: [new TextRun({ text: "Daftar Pustaka", bold: true, size: 24 })],
         heading: HeadingLevel.H2,
         spacing: { before: 400, after: 200 },
+        pageBreakBefore: true,
       }),
       ...thesis.references.map(ref => new Paragraph({ text: ref.content, bullet: { level: 0 } })),
     ];
