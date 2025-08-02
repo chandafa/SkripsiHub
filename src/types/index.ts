@@ -14,13 +14,12 @@ export type Chapter = {
   title: string;
   content: string;
   status: 'empty' | 'in-progress' | 'completed';
-  revisions?: Revision[];
+  revisions: Revision[];
 };
 
 export interface Thesis {
   id: string;
   title: string;
-  abstract: string;
   chapters: Chapter[];
   references: Reference[];
   logo?: string; // data URI
