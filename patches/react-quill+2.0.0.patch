@@ -1,15 +1,22 @@
 diff --git a/node_modules/react-quill/lib/component.js b/node_modules/react-quill/lib/component.js
-index 9599299..9e5302a 100644
+index 2794a73..68d798e 100644
 --- a/node_modules/react-quill/lib/component.js
 +++ b/node_modules/react-quill/lib/component.js
-@@ -216,7 +216,9 @@
+@@ -218,7 +218,7 @@
  	},
  
- 	getEditor: function() {
--		return this.editor;
-+		if (this.editor) return this.editor;
-+		var editor = Quill.find(ReactDOM.findDOMNode(this.editorRef));
-+		return editor;
+ 	getEditor: function getEditor() {
+-		return this.quill;
++		return this.quill
  	},
  
- 	getEditingArea: function() {
+ 	getEditingArea: function getEditingArea() {
+@@ -231,7 +231,7 @@
+ 	},
+ 
+ 	getEditingArea: function getEditingArea() {
+-		return ReactDOM.findDOMNode(this.editingArea);
++		return this.editingArea.getEditor().root;
+ 	},
+ 
+ 	/*
