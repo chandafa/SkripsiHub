@@ -1,7 +1,7 @@
 "use client"
 
 import type { FC } from 'react';
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useRef } from 'react';
 import { Chapter, Reference, Revision } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,11 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 import { generateChapterDraft } from '@/ai/flows/generate-chapter-draft';
 import { suggestAcademicPhrasing } from '@/ai/flows/suggest-academic-phrasing';
 import { checkPlagiarism, PlagiarismOutput } from '@/ai/flows/check-plagiarism';
-import { Sparkles, Loader2, Bot, Quote, ShieldCheck, History, Save } from 'lucide-react';
+import { importWordDocument } from '@/ai/flows/import-word-document';
+import { Sparkles, Loader2, Bot, Quote, ShieldCheck, History, Save, FileUp } from 'lucide-react';
 import AiSuggestionDialog from './ai-suggestion-dialog';
 import PlagiarismResultDialog from './plagiarism-result-dialog';
 import { Label } from './ui/label';
 import RevisionHistoryDialog from './revision-history-dialog';
+import mammoth from 'mammoth';
 
 interface ThesisEditorProps {
   chapter: Chapter;
@@ -32,6 +34,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
   const [isGenerating, startGeneratingTransition] = useTransition();
   const [isSuggesting, startSuggestingTransition] = useTransition();
   const [isCheckingPlagiarism, startCheckingPlagiarismTransition] = useTransition();
+  const [isImporting, startImportingTransition] = useTransition();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismOutput | null>(null);
   const [showDraftDialog, setShowDraftDialog] = useState(false);
@@ -41,6 +44,8 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
   const [showRevisionHistory, setShowRevisionHistory] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'hidden' | 'visible'>('hidden');
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
 
   const isReadOnly = ['daftar-isi'].includes(chapter.id);
 
@@ -127,6 +132,44 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
     onAddRevision(chapter.id);
     toast({ title: 'Revisi Disimpan', description: 'Versi saat ini dari bab telah disimpan.' });
   };
+  
+  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.docx')) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Hanya file .docx yang didukung.' });
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        const arrayBuffer = e.target?.result;
+        if (arrayBuffer) {
+            startImportingTransition(async () => {
+                try {
+                    const { value: textContent } = await mammoth.extractRawText({ arrayBuffer: arrayBuffer as ArrayBuffer });
+                    const result = await importWordDocument({ textContent });
+                    setContent(prev => `${prev ? prev + '\n\n' : ''}${result.processedContent}`);
+                    toast({ title: 'Impor Berhasil', description: result.progress });
+                } catch (error) {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Error Mengimpor File',
+                        description: error instanceof Error ? error.message : 'Gagal memproses file Word.',
+                    });
+                } finally {
+                    // Reset file input
+                    if (fileInputRef.current) {
+                        fileInputRef.current.value = '';
+                    }
+                }
+            });
+        }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
 
   return (
     <div className="space-y-6">
@@ -228,6 +271,11 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
                         </Button>
                          <Button className="w-full justify-start gap-2" variant="outline" onClick={() => setShowRevisionHistory(true)} disabled={isReadOnly}>
                             <History size={16}/>Lihat Riwayat
+                        </Button>
+                        <input type="file" ref={fileInputRef} onChange={handleFileImport} accept=".docx" className="hidden" />
+                        <Button className="w-full justify-start gap-2" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isReadOnly || isImporting}>
+                            {isImporting ? <Loader2 size={16} className="animate-spin"/> : <FileUp size={16}/>}
+                            {isImporting ? 'Mengimpor...' : 'Impor dari Word'}
                         </Button>
                     </CardContent>
                 </Card>
