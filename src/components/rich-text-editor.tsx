@@ -39,11 +39,12 @@ const CustomToolbar = () => (
     </div>
 );
 
-export default function RichTextEditor({ value, onChange, readOnly = false }: RichTextEditorProps) {
+const RichTextEditor = React.forwardRef<ReactQuill, RichTextEditorProps>(({ value, onChange, readOnly = false }, ref) => {
   return (
     <div className="bg-background rounded-md border">
       {!readOnly && <CustomToolbar />}
       <ReactQuill
+        ref={ref}
         theme="snow"
         value={value}
         onChange={onChange}
@@ -76,4 +77,8 @@ export default function RichTextEditor({ value, onChange, readOnly = false }: Ri
       `}</style>
     </div>
   );
-}
+});
+
+RichTextEditor.displayName = "RichTextEditor";
+
+export default RichTextEditor;
