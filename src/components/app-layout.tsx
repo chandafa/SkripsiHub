@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot } from 'lucide-react';
+import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot, ListTree, Image as ImageIcon, Edit } from 'lucide-react';
 import { Thesis, Chapter, Reference } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 import ThesisEditor from '@/components/thesis-editor';
 import ReferenceManager from '@/components/reference-manager';
 import PreviewDialog from '@/components/preview-dialog';
@@ -21,6 +24,8 @@ const initialThesis: Thesis = {
     { id: 'bab-3', title: 'BAB III: METODOLOGI PENELITIAN', content: '', status: 'empty' },
     { id: 'bab-4', title: 'BAB IV: HASIL DAN PEMBAHASAN', content: '', status: 'empty' },
     { id: 'bab-5', title: 'BAB V: KESIMPULAN', content: '', status: 'empty' },
+    { id: 'daftar-tabel', title: 'Daftar Tabel', content: '', status: 'empty' },
+    { id: 'daftar-gambar', title: 'Daftar Gambar', content: '', status: 'empty' },
   ],
   references: [
     { id: 'ref-1', type: 'manual', content: 'Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT press.' },
@@ -34,19 +39,28 @@ export default function AppLayout() {
   const [thesis, setThesis] = useState<Thesis>(initialThesis);
   const [activeView, setActiveView] = useState<View>({ type: 'chapter', id: 'bab-1' });
   const [isMounted, setIsMounted] = useState(false);
+  const [showEditTitleDialog, setShowEditTitleDialog] = useState(false);
+  const [newTitle, setNewTitle] = useState(thesis.title);
+  const { toast } = useToast();
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  const updateChapter = (chapterId: string, content: string) => {
+  const updateChapter = (chapterId: string, content: string, title?: string) => {
     setThesis(prev => ({
       ...prev,
       chapters: prev.chapters.map(ch =>
-        ch.id === chapterId ? { ...ch, content, status: content ? 'in-progress' : 'empty' } : ch
+        ch.id === chapterId ? { ...ch, content, title: title ?? ch.title, status: content ? 'in-progress' : 'empty' } : ch
       ),
     }));
   };
+
+  const handleTitleUpdate = () => {
+    setThesis(prev => ({ ...prev, title: newTitle }));
+    setShowEditTitleDialog(false);
+    toast({ title: 'Judul berhasil diperbarui!' });
+  }
 
   const addReference = (ref: Omit<Reference, 'id'>) => {
     setThesis(prev => ({
@@ -92,6 +106,12 @@ export default function AppLayout() {
       <nav className="flex-1 p-4 space-y-4 overflow-y-auto">
         <div>
           <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">PROYEK SKRIPSI</h2>
+          <div className='flex items-center gap-2 text-sm font-semibold p-2'>
+              <span className='flex-1 truncate'>{thesis.title}</span>
+              <Button variant="ghost" size="icon" className='h-6 w-6' onClick={() => { setNewTitle(thesis.title); setShowEditTitleDialog(true); }}>
+                  <Edit className='h-4 w-4'/>
+              </Button>
+          </div>
           <Button
             variant={activeView.type === 'references' ? 'secondary' : 'ghost'}
             className="w-full justify-start gap-2"
@@ -102,9 +122,9 @@ export default function AppLayout() {
           </Button>
         </div>
         <div>
-          <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">BAB SKRIPSI</h2>
+          <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">DAFTAR ISI</h2>
           <div className="space-y-1">
-            {thesis.chapters.map(chapter => (
+            {thesis.chapters.filter(c => c.id.startsWith('bab') || c.id === 'abstract').map(chapter => (
               <Button
                 key={chapter.id}
                 variant={activeView.type === 'chapter' && activeView.id === chapter.id ? 'secondary' : 'ghost'}
@@ -117,10 +137,41 @@ export default function AppLayout() {
             ))}
           </div>
         </div>
+        <div>
+            <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">LAMPIRAN</h2>
+             <div className="space-y-1">
+                {thesis.chapters.filter(c => !c.id.startsWith('bab') && c.id !== 'abstract').map(chapter => (
+                  <Button
+                    key={chapter.id}
+                    variant={activeView.type === 'chapter' && activeView.id === chapter.id ? 'secondary' : 'ghost'}
+                    className="w-full justify-between"
+                    onClick={() => setActiveView({ type: 'chapter', id: chapter.id })}
+                  >
+                    <span className="truncate">{chapter.title}</span>
+                    {chapterStatusIcon(chapter.status)}
+                  </Button>
+                ))}
+            </div>
+        </div>
       </nav>
       <div className="p-4 border-t">
         <PreviewDialog thesis={thesis} />
       </div>
+
+       <Dialog open={showEditTitleDialog} onOpenChange={setShowEditTitleDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Judul Skripsi</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2">
+                <Label htmlFor="title">Judul Skripsi</Label>
+                <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} />
+            </div>
+            <DialogFooter>
+                <Button onClick={handleTitleUpdate}>Simpan Perubahan</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
     </div>
   );
 

@@ -1,17 +1,26 @@
 "use client";
 
+import { useRef } from 'react';
 import { Thesis } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Eye } from 'lucide-react';
+import { Eye, Printer } from 'lucide-react';
+import { useReactToPrint } from 'react-to-print';
 
 interface PreviewDialogProps {
   thesis: Thesis;
 }
 
 export default function PreviewDialog({ thesis }: PreviewDialogProps) {
+  const componentRef = useRef<HTMLDivElement>(null);
+  
+  const handlePrint = useReactToPrint({
+      content: () => componentRef.current,
+      documentTitle: thesis.title,
+  });
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -20,36 +29,46 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
           Preview Skripsi
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-4xl h-[90vh]">
+      <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Preview Skripsi</DialogTitle>
           <DialogDescription>
-            Ini adalah tampilan gabungan dari semua bab yang telah Anda tulis.
+            Ini adalah tampilan gabungan dari semua bab yang telah Anda tulis. Gunakan tombol 'Cetak' untuk menyimpan sebagai PDF.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="h-full w-full rounded-md border p-4">
-            <article className="prose prose-sm dark:prose-invert max-w-none">
-                <h1 className="font-headline">{thesis.title}</h1>
-                <Separator className="my-6" />
-                
-                {thesis.chapters.map((chapter) => (
-                    <section key={chapter.id} className="mb-8">
-                        <h2 className="font-headline">{chapter.title}</h2>
-                        <div className="whitespace-pre-wrap text-foreground/90">
-                            {chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
-                        </div>
-                    </section>
-                ))}
-
-                <Separator className="my-6" />
-                <h2 className="font-headline">Daftar Pustaka</h2>
-                <ul>
-                    {thesis.references.map((ref) => (
-                        <li key={ref.id}>{ref.content}</li>
+        <div className="flex-1 min-h-0">
+          <ScrollArea className="h-full w-full rounded-md border">
+              <div ref={componentRef} className="p-8">
+                <article className="prose prose-sm dark:prose-invert max-w-none">
+                    <h1 className="font-headline">{thesis.title}</h1>
+                    <Separator className="my-6" />
+                    
+                    {thesis.chapters.map((chapter) => (
+                        <section key={chapter.id} className="mb-8 page-break-before">
+                            <h2 className="font-headline">{chapter.title}</h2>
+                            <div className="whitespace-pre-wrap text-foreground/90">
+                                {chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
+                            </div>
+                        </section>
                     ))}
-                </ul>
-            </article>
-        </ScrollArea>
+
+                    <Separator className="my-6" />
+                    <h2 className="font-headline">Daftar Pustaka</h2>
+                    <ul>
+                        {thesis.references.map((ref) => (
+                            <li key={ref.id}>{ref.content}</li>
+                        ))}
+                    </ul>
+                </article>
+              </div>
+          </ScrollArea>
+        </div>
+        <DialogFooter className="mt-4">
+          <Button onClick={handlePrint} className="w-full sm:w-auto">
+            <Printer className="mr-2 h-4 w-4" />
+            Cetak
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

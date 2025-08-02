@@ -13,14 +13,16 @@ import { generateChapterDraft } from '@/ai/flows/generate-chapter-draft';
 import { suggestAcademicPhrasing } from '@/ai/flows/suggest-academic-phrasing';
 import { Sparkles, Loader2, Bot, Quote } from 'lucide-react';
 import AiSuggestionDialog from './ai-suggestion-dialog';
+import { Label } from './ui/label';
 
 interface ThesisEditorProps {
   chapter: Chapter;
-  onUpdate: (chapterId: string, newContent: string) => void;
+  onUpdate: (chapterId: string, newContent: string, newTitle: string) => void;
 }
 
 const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
   const [content, setContent] = useState(chapter.content);
+  const [title, setTitle] = useState(chapter.title);
   const [prompt, setPrompt] = useState('');
   const [isGenerating, startGenerating] = useTransition();
   const [isSuggesting, startSuggesting] = useTransition();
@@ -33,18 +35,19 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
 
   useEffect(() => {
     const handler = setTimeout(() => {
-        if(content !== chapter.content) {
-            onUpdate(chapter.id, content);
+        if(content !== chapter.content || title !== chapter.title) {
+            onUpdate(chapter.id, content, title);
             setAutosaveStatus('visible');
             setTimeout(() => setAutosaveStatus('hidden'), 2000);
         }
     }, 1000); // 1-second debounce
 
     return () => clearTimeout(handler);
-  }, [content, chapter.id, onUpdate, chapter.content]);
+  }, [content, title, chapter.id, onUpdate, chapter.content, chapter.title]);
   
   useEffect(() => {
     setContent(chapter.content);
+    setTitle(chapter.title);
   }, [chapter]);
 
 
@@ -92,7 +95,10 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline text-2xl md:text-3xl">{chapter.title}</CardTitle>
+            <div className='space-y-1.5'>
+                <Label htmlFor='chapter-title'>Judul Bab</Label>
+                <Input id="chapter-title" value={title} onChange={(e) => setTitle(e.target.value)} className="font-headline text-2xl md:text-3xl h-auto p-0 border-0 focus-visible:ring-0 focus-visible:ring-offset-0" />
+            </div>
           <CardDescription>
             Tulis isi konten untuk bab ini di bawah. Perubahan akan disimpan secara otomatis.
           </CardDescription>
