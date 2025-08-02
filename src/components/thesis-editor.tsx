@@ -24,8 +24,8 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
   const [content, setContent] = useState(chapter.content);
   const [title, setTitle] = useState(chapter.title);
   const [prompt, setPrompt] = useState('');
-  const [isGenerating, startGenerating] = useTransition();
-  const [isSuggesting, startSuggesting] = useTransition();
+  const [isGenerating, startGeneratingTransition] = useTransition();
+  const [isSuggesting, startSuggestingTransition] = useTransition();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [showSuggestionDialog, setShowSuggestionDialog] = useState(false);
@@ -55,7 +55,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
 
   const handleGenerateDraft = async () => {
     if (!prompt) return;
-    startGenerating(async () => {
+    startGeneratingTransition(async () => {
       try {
         const result = await generateChapterDraft({ prompt });
         setContent(prev => `${prev ? prev + '\n\n' : ''}${result.draft}`);
@@ -77,7 +77,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
 
   const handleSuggestPhrasing = async () => {
     if (!prompt) return;
-    startSuggesting(async () => {
+    startSuggestingTransition(async () => {
         try {
             const result = await suggestAcademicPhrasing({ topic: prompt });
             setSuggestions(result.suggestions);
