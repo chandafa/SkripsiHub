@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot, ListTree, Image as ImageIcon, Edit, Upload } from 'lucide-react';
-import { Thesis, Chapter, Reference } from '@/types';
+import { Thesis, Chapter, Reference, Revision } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -20,16 +20,16 @@ const initialThesis: Thesis = {
   logo: undefined,
   abstract: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...',
   chapters: [
-    { id: 'cover', title: 'Halaman Sampul', content: '', status: 'completed' },
-    { id: 'abstract', title: 'Abstrak', content: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...', status: 'in-progress' },
-    { id: 'daftar-isi', title: 'Daftar Isi', content: 'Halaman ini akan terisi otomatis.', status: 'completed' },
-    { id: 'daftar-tabel', title: 'Daftar Tabel', content: '', status: 'empty' },
-    { id: 'daftar-gambar', title: 'Daftar Gambar', content: '', status: 'empty' },
-    { id: 'bab-1', title: 'BAB I: PENDAHULUAN', content: '', status: 'empty' },
-    { id: 'bab-2', title: 'BAB II: TINJAUAN PUSTAKA', content: '', status: 'empty' },
-    { id: 'bab-3', title: 'BAB III: METODOLOGI PENELITIAN', content: '', status: 'empty' },
-    { id: 'bab-4', title: 'BAB IV: HASIL DAN PEMBAHASAN', content: '', status: 'empty' },
-    { id: 'bab-5', title: 'BAB V: KESIMPULAN', content: '', status: 'empty' },
+    { id: 'cover', title: 'Halaman Sampul', content: '', status: 'completed', revisions: [] },
+    { id: 'abstract', title: 'Abstrak', content: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...', status: 'in-progress', revisions: [] },
+    { id: 'daftar-isi', title: 'Daftar Isi', content: 'Halaman ini akan terisi otomatis.', status: 'completed', revisions: [] },
+    { id: 'daftar-tabel', title: 'Daftar Tabel', content: '', status: 'empty', revisions: [] },
+    { id: 'daftar-gambar', title: 'Daftar Gambar', content: '', status: 'empty', revisions: [] },
+    { id: 'bab-1', title: 'BAB I: PENDAHULUAN', content: '', status: 'empty', revisions: [] },
+    { id: 'bab-2', title: 'BAB II: TINJAUAN PUSTAKA', content: '', status: 'empty', revisions: [] },
+    { id: 'bab-3', title: 'BAB III: METODOLOGI PENELITIAN', content: '', status: 'empty', revisions: [] },
+    { id: 'bab-4', title: 'BAB IV: HASIL DAN PEMBAHASAN', content: '', status: 'empty', revisions: [] },
+    { id: 'bab-5', title: 'BAB V: KESIMPULAN', content: '', status: 'empty', revisions: [] },
   ],
   references: [
     { id: 'ref-1', type: 'manual', content: 'Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT press.' },
@@ -71,6 +71,25 @@ export default function AppLayout() {
         ch.id === chapterId ? { ...ch, content, title: title ?? ch.title, status: content ? 'in-progress' : 'empty' } : ch
       ),
     }));
+  };
+
+  const addRevision = (chapterId: string) => {
+    setThesis(prev => ({
+      ...prev,
+      chapters: prev.chapters.map(ch => {
+        if (ch.id === chapterId) {
+          const newRevision: Revision = {
+            timestamp: new Date().toISOString(),
+            content: ch.content,
+          };
+          return {
+            ...ch,
+            revisions: [...(ch.revisions || []), newRevision],
+          };
+        }
+        return ch;
+      })
+    }))
   };
 
   const handleTitleUpdate = () => {
@@ -236,7 +255,7 @@ export default function AppLayout() {
               </Card>
             )}
             {activeView.type === 'chapter' && activeChapter && activeChapter.id !== 'cover' && (
-                <ThesisEditor key={activeChapter.id} chapter={activeChapter} onUpdate={updateChapter} references={thesis.references} />
+                <ThesisEditor key={activeChapter.id} chapter={activeChapter} onUpdate={updateChapter} onAddRevision={addRevision} references={thesis.references} />
             )}
         </div>
       </main>

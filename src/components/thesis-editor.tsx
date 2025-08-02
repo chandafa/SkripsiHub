@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useState, useTransition, useEffect } from 'react';
-import { Chapter, Reference } from '@/types';
+import { Chapter, Reference, Revision } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,18 +12,20 @@ import { useToast } from '@/hooks/use-toast';
 import { generateChapterDraft } from '@/ai/flows/generate-chapter-draft';
 import { suggestAcademicPhrasing } from '@/ai/flows/suggest-academic-phrasing';
 import { checkPlagiarism, PlagiarismOutput } from '@/ai/flows/check-plagiarism';
-import { Sparkles, Loader2, Bot, Quote, ShieldCheck } from 'lucide-react';
+import { Sparkles, Loader2, Bot, Quote, ShieldCheck, History, Save } from 'lucide-react';
 import AiSuggestionDialog from './ai-suggestion-dialog';
 import PlagiarismResultDialog from './plagiarism-result-dialog';
 import { Label } from './ui/label';
+import RevisionHistoryDialog from './revision-history-dialog';
 
 interface ThesisEditorProps {
   chapter: Chapter;
   onUpdate: (chapterId: string, newContent: string, newTitle: string) => void;
+  onAddRevision: (chapterId: string) => void;
   references: Reference[];
 }
 
-const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, references }) => {
+const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision, references }) => {
   const [content, setContent] = useState(chapter.content);
   const [title, setTitle] = useState(chapter.title);
   const [prompt, setPrompt] = useState('');
@@ -36,6 +38,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, references }) 
   const [showSuggestionDialog, setShowSuggestionDialog] = useState(false);
   const [showSuggestionsResult, setShowSuggestionsResult] = useState(false);
   const [showPlagiarismResult, setShowPlagiarismResult] = useState(false);
+  const [showRevisionHistory, setShowRevisionHistory] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'hidden' | 'visible'>('hidden');
   const { toast } = useToast();
 
@@ -118,6 +121,11 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, references }) 
             });
         }
     });
+  };
+  
+  const handleSaveRevision = () => {
+    onAddRevision(chapter.id);
+    toast({ title: 'Revisi Disimpan', description: 'Versi saat ini dari bab telah disimpan.' });
   };
 
   return (
@@ -207,6 +215,22 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, references }) 
                         </Button>
                     </CardContent>
                 </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                           <History size={18}/> 
+                           <span>Revisi & Riwayat</span>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                        <Button className="w-full justify-start gap-2" variant="outline" onClick={handleSaveRevision} disabled={isReadOnly}>
+                            <Save size={16}/>Simpan Versi
+                        </Button>
+                         <Button className="w-full justify-start gap-2" variant="outline" onClick={() => setShowRevisionHistory(true)} disabled={isReadOnly}>
+                            <History size={16}/>Lihat Riwayat
+                        </Button>
+                    </CardContent>
+                </Card>
             </div>
           </div>
         </CardContent>
@@ -214,6 +238,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, references }) 
       
       <AiSuggestionDialog open={showSuggestionsResult} onOpenChange={setShowSuggestionsResult} suggestions={suggestions} originalPrompt={prompt} />
       <PlagiarismResultDialog open={showPlagiarismResult} onOpenChange={setShowPlagiarismResult} result={plagiarismResult} />
+      <RevisionHistoryDialog open={showRevisionHistory} onOpenChange={setShowRevisionHistory} chapter={chapter} />
     </div>
   );
 };

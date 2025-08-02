@@ -4,11 +4,17 @@ export type Reference = {
   content: string;
 };
 
+export type Revision = {
+  timestamp: string;
+  content: string;
+};
+
 export type Chapter = {
   id: string;
   title: string;
   content: string;
   status: 'empty' | 'in-progress' | 'completed';
+  revisions?: Revision[];
 };
 
 export interface Thesis {
