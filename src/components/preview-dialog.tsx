@@ -1,6 +1,6 @@
 "use client";
 
-import { Thesis } from '@/types';
+import { Thesis, Chapter } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -11,10 +11,28 @@ interface PreviewDialogProps {
   thesis: Thesis;
 }
 
+// Function to generate table of contents
+const generateTableOfContents = (chapters: Chapter[]) => {
+    let toc = '';
+    chapters.forEach((chapter, index) => {
+      // We'll use a placeholder for page numbers
+      const pageNumber = (index * 5) + 1; // simple placeholder logic
+      if (chapter.id !== 'daftar-isi') {
+        toc += `${chapter.title.padEnd(60, '.')} ${pageNumber}\n`;
+      }
+    });
+    return toc;
+};
+
 export default function PreviewDialog({ thesis }: PreviewDialogProps) {
   const handlePrint = () => {
     window.print();
   };
+  
+  const orderedChapters = [
+      ...thesis.chapters.filter(c => !c.id.startsWith('bab')),
+      ...thesis.chapters.filter(c => c.id.startsWith('bab')),
+  ];
 
   return (
     <Dialog>
@@ -38,11 +56,13 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
                     <h1 className="font-headline">{thesis.title}</h1>
                     <Separator className="my-6" />
                     
-                    {thesis.chapters.map((chapter) => (
+                    {orderedChapters.map((chapter) => (
                         <section key={chapter.id} className="mb-8 page-break-before">
                             <h2 className="font-headline">{chapter.title}</h2>
                             <div className="whitespace-pre-wrap text-foreground/90">
-                                {chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
+                                {chapter.id === 'daftar-isi' 
+                                 ? generateTableOfContents(orderedChapters)
+                                 : chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
                             </div>
                         </section>
                     ))}

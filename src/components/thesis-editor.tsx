@@ -33,9 +33,11 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
   const [autosaveStatus, setAutosaveStatus] = useState<'hidden' | 'visible'>('hidden');
   const { toast } = useToast();
 
+  const isReadOnly = chapter.id === 'daftar-isi';
+
   useEffect(() => {
     const handler = setTimeout(() => {
-        if(content !== chapter.content || title !== chapter.title) {
+        if(!isReadOnly && (content !== chapter.content || title !== chapter.title)) {
             onUpdate(chapter.id, content, title);
             setAutosaveStatus('visible');
             setTimeout(() => setAutosaveStatus('hidden'), 2000);
@@ -43,7 +45,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
     }, 1000); // 1-second debounce
 
     return () => clearTimeout(handler);
-  }, [content, title, chapter.id, onUpdate, chapter.content, chapter.title]);
+  }, [content, title, chapter.id, onUpdate, chapter.content, chapter.title, isReadOnly]);
   
   useEffect(() => {
     setContent(chapter.content);
@@ -97,10 +99,19 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
         <CardHeader>
             <div className='space-y-1.5'>
                 <Label htmlFor='chapter-title'>Judul Bab</Label>
-                <Input id="chapter-title" value={title} onChange={(e) => setTitle(e.target.value)} className="font-headline text-2xl md:text-3xl h-auto p-0 border-0 focus-visible:ring-0 focus-visible:ring-offset-0" />
+                <Input 
+                  id="chapter-title" 
+                  value={title} 
+                  onChange={(e) => setTitle(e.target.value)} 
+                  className="font-headline text-2xl md:text-3xl h-auto p-0 border-0 focus-visible:ring-0 focus-visible:ring-offset-0" 
+                  readOnly={isReadOnly}
+                />
             </div>
           <CardDescription>
-            Tulis isi konten untuk bab ini di bawah. Perubahan akan disimpan secara otomatis.
+            {isReadOnly 
+              ? 'Konten ini dibuat secara otomatis. Perubahan disimpan otomatis untuk bab lain.'
+              : 'Tulis isi konten untuk bab ini di bawah. Perubahan akan disimpan secara otomatis.'
+            }
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -111,6 +122,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
                 onChange={e => setContent(e.target.value)}
                 placeholder={`Tulis konten untuk ${chapter.title} di sini...`}
                 className="min-h-[60vh] text-base"
+                readOnly={isReadOnly}
               />
                <p className={`text-sm text-muted-foreground transition-opacity duration-500 ${autosaveStatus === 'visible' ? 'opacity-100' : 'opacity-0'}`}>
                 All changes saved.
@@ -128,7 +140,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
                     <CardContent className="space-y-2">
                          <Dialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
                             <DialogTrigger asChild>
-                                <Button className="w-full justify-start gap-2" variant="outline"><Sparkles size={16}/>Buat Draft Bab</Button>
+                                <Button className="w-full justify-start gap-2" variant="outline" disabled={isReadOnly}><Sparkles size={16}/>Buat Draft Bab</Button>
                             </DialogTrigger>
                             <DialogContent>
                                 <DialogHeader>
@@ -146,7 +158,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
                         </Dialog>
                          <Dialog open={showSuggestionDialog} onOpenChange={setShowSuggestionDialog}>
                             <DialogTrigger asChild>
-                                <Button className="w-full justify-start gap-2" variant="outline"><Quote size={16}/>Saran Kalimat Akademik</Button>
+                                <Button className="w-full justify-start gap-2" variant="outline" disabled={isReadOnly}><Quote size={16}/>Saran Kalimat Akademik</Button>
                             </DialogTrigger>
                             <DialogContent>
                                 <DialogHeader>

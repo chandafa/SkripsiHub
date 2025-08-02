@@ -19,13 +19,14 @@ const initialThesis: Thesis = {
   abstract: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...',
   chapters: [
     { id: 'abstract', title: 'Abstrak', content: 'Abstrak penelitian ini membahas tentang bagaimana kecerdasan buatan dapat diintegrasikan ke dalam sistem pendidikan...', status: 'in-progress' },
+    { id: 'daftar-isi', title: 'Daftar Isi', content: 'Halaman ini akan terisi otomatis.', status: 'completed' },
+    { id: 'daftar-tabel', title: 'Daftar Tabel', content: '', status: 'empty' },
+    { id: 'daftar-gambar', title: 'Daftar Gambar', content: '', status: 'empty' },
     { id: 'bab-1', title: 'BAB I: PENDAHULUAN', content: '', status: 'empty' },
     { id: 'bab-2', title: 'BAB II: TINJAUAN PUSTAKA', content: '', status: 'empty' },
     { id: 'bab-3', title: 'BAB III: METODOLOGI PENELITIAN', content: '', status: 'empty' },
     { id: 'bab-4', title: 'BAB IV: HASIL DAN PEMBAHASAN', content: '', status: 'empty' },
     { id: 'bab-5', title: 'BAB V: KESIMPULAN', content: '', status: 'empty' },
-    { id: 'daftar-tabel', title: 'Daftar Tabel', content: '', status: 'empty' },
-    { id: 'daftar-gambar', title: 'Daftar Gambar', content: '', status: 'empty' },
   ],
   references: [
     { id: 'ref-1', type: 'manual', content: 'Goodfellow, I., Bengio, Y., & Courville, A. (2016). Deep learning. MIT press.' },
@@ -94,6 +95,9 @@ export default function AppLayout() {
     }
   };
 
+  const mainChapters = thesis.chapters.filter(c => c.id.startsWith('bab'));
+  const preliminaryChapters = thesis.chapters.filter(c => !c.id.startsWith('bab'));
+
   const sidebarContent = (
     <div className="flex flex-col h-full bg-card text-card-foreground">
       <div className="p-4 border-b">
@@ -124,7 +128,18 @@ export default function AppLayout() {
         <div>
           <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">DAFTAR ISI</h2>
           <div className="space-y-1">
-            {thesis.chapters.filter(c => c.id.startsWith('bab') || c.id === 'abstract').map(chapter => (
+            {preliminaryChapters.map(chapter => (
+              <Button
+                key={chapter.id}
+                variant={activeView.type === 'chapter' && activeView.id === chapter.id ? 'secondary' : 'ghost'}
+                className="w-full justify-between"
+                onClick={() => setActiveView({ type: 'chapter', id: chapter.id })}
+              >
+                <span className="truncate">{chapter.title}</span>
+                {chapterStatusIcon(chapter.status)}
+              </Button>
+            ))}
+             {mainChapters.map(chapter => (
               <Button
                 key={chapter.id}
                 variant={activeView.type === 'chapter' && activeView.id === chapter.id ? 'secondary' : 'ghost'}
@@ -136,22 +151,6 @@ export default function AppLayout() {
               </Button>
             ))}
           </div>
-        </div>
-        <div>
-            <h2 className="px-2 mb-2 text-sm font-semibold text-muted-foreground tracking-wider">LAMPIRAN</h2>
-             <div className="space-y-1">
-                {thesis.chapters.filter(c => !c.id.startsWith('bab') && c.id !== 'abstract').map(chapter => (
-                  <Button
-                    key={chapter.id}
-                    variant={activeView.type === 'chapter' && activeView.id === chapter.id ? 'secondary' : 'ghost'}
-                    className="w-full justify-between"
-                    onClick={() => setActiveView({ type: 'chapter', id: chapter.id })}
-                  >
-                    <span className="truncate">{chapter.title}</span>
-                    {chapterStatusIcon(chapter.status)}
-                  </Button>
-                ))}
-            </div>
         </div>
       </nav>
       <div className="p-4 border-t">
