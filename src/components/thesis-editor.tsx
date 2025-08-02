@@ -2,7 +2,7 @@
 "use client"
 
 import type { FC } from 'react';
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useRef } from 'react';
 import { Chapter, Reference } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +20,7 @@ import RevisionHistoryDialog from './revision-history-dialog';
 import DOMPurify from 'dompurify';
 import dynamic from 'next/dynamic';
 import { Skeleton } from './ui/skeleton';
+import type ReactQuill from 'react-quill';
 
 const RichTextEditor = dynamic(() => import('./rich-text-editor'), {
   ssr: false,
@@ -49,6 +50,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
   const [showRevisionHistory, setShowRevisionHistory] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'hidden' | 'visible'>('hidden');
   const { toast } = useToast();
+  const editorRef = useRef<ReactQuill>(null);
   
   const isReadOnly = ['daftar-isi'].includes(chapter.id);
 
@@ -167,6 +169,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2 space-y-4">
                <RichTextEditor
+                 ref={editorRef}
                  value={content}
                  onChange={setContent}
                  readOnly={isReadOnly}
@@ -256,5 +259,3 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
 };
 
 export default ThesisEditor;
-
-    
