@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Thesis, Chapter } from '@/types';
@@ -5,7 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Eye, Printer } from 'lucide-react';
+import { Eye, Printer, FileText } from 'lucide-react';
+import { saveAs } from 'file-saver';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
+
 
 interface PreviewDialogProps {
   thesis: Thesis;
@@ -14,11 +18,9 @@ interface PreviewDialogProps {
 // Function to generate table of contents
 const generateTableOfContents = (chapters: Chapter[]) => {
     let toc = '';
-    chapters.forEach((chapter, index) => {
-      // We'll use a placeholder for page numbers
-      const pageNumber = (index * 5) + 1; // simple placeholder logic
+    chapters.forEach((chapter) => {
       if (chapter.id !== 'daftar-isi') {
-        toc += `${chapter.title.padEnd(60, '.')} ${pageNumber}\n`;
+        toc += `${chapter.title}\n`;
       }
     });
     return toc;
@@ -27,6 +29,57 @@ const generateTableOfContents = (chapters: Chapter[]) => {
 export default function PreviewDialog({ thesis }: PreviewDialogProps) {
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleExportWord = async () => {
+    const orderedChapters = [
+      ...thesis.chapters.filter(c => !c.id.startsWith('bab')),
+      ...thesis.chapters.filter(c => c.id.startsWith('bab')),
+    ];
+
+    const tableOfContents = orderedChapters
+        .filter(c => c.id !== 'daftar-isi')
+        .flatMap(c => [new Paragraph({ text: c.title })]);
+
+    const children = [
+      new Paragraph({
+        children: [new TextRun({ text: thesis.title, bold: true, size: 32 })],
+        heading: HeadingLevel.TITLE,
+        spacing: { after: 200 },
+      }),
+      ...orderedChapters.flatMap(chapter => [
+        new Paragraph({
+            children: [new TextRun({ text: chapter.title, bold: true, size: 24 })],
+            heading: HeadingLevel.H2,
+            spacing: { before: 400, after: 200 },
+        }),
+        ...(chapter.id === 'daftar-isi'
+          ? tableOfContents
+          : (chapter.content || '[Konten belum diisi]')
+              .split('\n')
+              .map(line => new Paragraph({ text: line }))
+        )
+      ]),
+      new Paragraph({
+        children: [new TextRun({ text: "Daftar Pustaka", bold: true, size: 24 })],
+        heading: HeadingLevel.H2,
+        spacing: { before: 400, after: 200 },
+      }),
+      ...thesis.references.map(ref => new Paragraph({ text: ref.content, bullet: { level: 0 } })),
+    ];
+
+    const doc = new Document({
+        sections: [{
+            children,
+        }],
+    });
+
+    try {
+        const blob = await Packer.toBlob(doc);
+        saveAs(blob, `${thesis.title.replace(/ /g, '_')}.docx`);
+    } catch (error) {
+        console.error('Error exporting to Word:', error);
+    }
   };
   
   const orderedChapters = [
@@ -46,7 +99,7 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Preview Skripsi</DialogTitle>
           <DialogDescription>
-            Ini adalah tampilan gabungan dari semua bab yang telah Anda tulis. Gunakan tombol 'Cetak' untuk menyimpan sebagai PDF.
+            Ini adalah tampilan gabungan dari semua bab yang telah Anda tulis. Gunakan tombol di bawah untuk mengekspor.
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 min-h-0">
@@ -78,10 +131,14 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
               </div>
           </ScrollArea>
         </div>
-        <DialogFooter className="mt-4">
-          <Button onClick={handlePrint} className="w-full sm:w-auto">
+        <DialogFooter className="mt-4 gap-2">
+          <Button onClick={handleExportWord} className="w-full sm:w-auto">
+            <FileText className="mr-2 h-4 w-4" />
+            Ekspor ke Word
+          </Button>
+          <Button onClick={handlePrint} variant="outline" className="w-full sm:w-auto">
             <Printer className="mr-2 h-4 w-4" />
-            Cetak
+            Cetak ke PDF
           </Button>
         </DialogFooter>
       </DialogContent>
