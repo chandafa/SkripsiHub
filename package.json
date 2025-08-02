@@ -9,8 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "postinstall": "patch-package"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@genkit-ai/googleai": "^1.14.1",
@@ -41,7 +40,6 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "diff-match-patch": "^1.0.5",
-    "dompurify": "^3.1.5",
     "docx": "^8.5.0",
     "dotenv": "^16.5.0",
     "embla-carousel-react": "^8.6.0",
@@ -56,7 +54,6 @@
     "react-day-picker": "^8.10.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.54.2",
-    "react-quill": "^2.0.0",
     "recharts": "^2.15.1",
     "tailwind-merge": "^3.0.1",
     "tailwindcss-animate": "^1.0.7",
@@ -65,7 +62,6 @@
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.13",
     "@types/diff-match-patch": "^1.0.36",
-    "@types/dompurify": "^3.0.5",
     "@types/file-saver": "^2.0.7",
     "@types/node": "^20",
     "@types/react": "^18",

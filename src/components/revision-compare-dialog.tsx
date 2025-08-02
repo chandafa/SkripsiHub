@@ -8,7 +8,6 @@ import { Revision } from '@/types';
 import { DiffMatchPatch } from 'diff-match-patch';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
-import DOMPurify from 'dompurify';
 
 interface RevisionCompareDialogProps {
   open: boolean;
@@ -19,11 +18,8 @@ interface RevisionCompareDialogProps {
 
 const renderDiff = (diffs: [number, string][]) => {
   const diffHtml = diffs.map(([type, text], index) => {
-    const cleanText = DOMPurify.sanitize(text, { ALLOWED_TAGS: [] }); // Sanitize to plain text for diff
     const color = type === 1 ? 'bg-green-500/20' : type === -1 ? 'bg-red-500/20' : 'bg-transparent';
-    // Replace newline characters with <br> for HTML rendering
-    const htmlText = cleanText.replace(/\n/g, '<br>');
-    return `<span key="${index}" class="px-1 rounded ${color}">${htmlText}</span>`;
+    return `<span key="${index}" class="px-1 rounded ${color}">${text.replace(/\n/g, '<br>')}</span>`;
   }).join('');
 
   return <div dangerouslySetInnerHTML={{ __html: diffHtml }} />;
@@ -34,10 +30,7 @@ export default function RevisionCompareDialog({ open, onOpenChange, revision, cu
   const diffs = useMemo(() => {
     if (!revision) return null;
     const dmp = new DiffMatchPatch();
-    // Sanitize both contents to plain text before diffing
-    const plainRevisionContent = DOMPurify.sanitize(revision.content, { ALLOWED_TAGS: [] });
-    const plainCurrentContent = DOMPurify.sanitize(currentContent, { ALLOWED_TAGS: [] });
-    return dmp.diff_main(plainRevisionContent, plainCurrentContent);
+    return dmp.diff_main(revision.content, currentContent);
   }, [revision, currentContent]);
 
   if (!revision) return null;
