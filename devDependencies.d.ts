@@ -71,3 +71,4 @@ declare module '*.module.sass' {
 }
 
 declare module 'diff-match-patch';
+declare module 'dompurify';

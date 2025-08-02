@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Thesis, Chapter } from '@/types';
@@ -9,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { Eye, Printer, FileText } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, AlignmentType } from 'docx';
+import DOMPurify from 'dompurify';
 
 
 interface PreviewDialogProps {
@@ -82,6 +84,39 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
       // Other chapters
       ...orderedChapters.flatMap(chapter => {
           if (chapter.id === 'cover') return []; // Skip cover page content
+          
+          const sanitizedContent = DOMPurify.sanitize(chapter.content, { ALLOWED_TAGS: ['b', 'i', 'u', 'br'] });
+          const paragraphs = sanitizedContent.split('<br>').flatMap(line => {
+              const parts: TextRun[] = [];
+              // This is a simplified parser. For full fidelity, a proper HTML-to-docx converter is needed.
+              // It currently handles simple bold, italic, underline tags.
+              line.replace(/<\/?([biu])>/g, '|||$1|||').split('|||').forEach(segment => {
+                  if (['b', 'i', 'u'].includes(segment)) return;
+                  
+                  // This logic is simplified and may not handle nested tags correctly.
+                  const isBold = line.includes(`<b>${segment}</b>`);
+                  const isItalic = line.includes(`<i>${segment}</i>`);
+                  const isUnderline = line.includes(`<u>${segment}</u>`);
+
+                  parts.push(new TextRun({
+                      text: segment.replace(/<[a-z/][^>]*>/g, ''), // strip any remaining tags
+                      bold: isBold,
+                      italics: isItalic,
+                      underline: {},
+                  }));
+              });
+
+              if (!parts.length && line) {
+                   return [new Paragraph({ 
+                       children: [new TextRun(line.replace(/<[^>]+>/g, ''))],
+                       alignment: AlignmentType.JUSTIFIED 
+                    })];
+              }
+
+              return [new Paragraph({ children: parts, alignment: AlignmentType.JUSTIFIED })];
+          });
+
+
           return [
             new Paragraph({
                 children: [new TextRun({ text: chapter.title, bold: true, size: 24 })],
@@ -91,9 +126,7 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
             }),
             ...(chapter.id === 'daftar-isi'
             ? tableOfContents
-            : (chapter.content || '[Konten belum diisi]')
-                .split('\n')
-                .map(line => new Paragraph({ text: line, alignment: AlignmentType.JUSTIFIED }))
+            : chapter.content ? paragraphs : [new Paragraph({text: '[Konten belum diisi]', alignment: AlignmentType.JUSTIFIED})]
             )
         ]
       }),
@@ -192,13 +225,16 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
                     
                     {orderedChapters.map((chapter) => {
                         if (chapter.id === 'cover') return null;
+                        
+                        const sanitizedContent = typeof window !== 'undefined' ? DOMPurify.sanitize(chapter.content) : chapter.content;
+
                         return (
                             <section key={chapter.id} className="mb-8 page-break-before">
                                 <h2 className="font-headline">{chapter.title}</h2>
-                                <div className="whitespace-pre-wrap text-foreground/90 text-justify">
+                                <div className="text-foreground/90 text-justify">
                                     {chapter.id === 'daftar-isi' 
-                                     ? generateTableOfContents(orderedChapters)
-                                     : chapter.content || <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
+                                     ? <div className="whitespace-pre-wrap">{generateTableOfContents(orderedChapters)}</div>
+                                     : chapter.content ? <div dangerouslySetInnerHTML={{ __html: sanitizedContent }} /> : <span className="text-muted-foreground italic">[Konten belum diisi]</span>}
                                 </div>
                             </section>
                         )

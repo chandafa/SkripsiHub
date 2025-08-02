@@ -1,10 +1,10 @@
+
 "use client"
 
 import type { FC } from 'react';
 import { useState, useTransition, useEffect } from 'react';
 import { Chapter, Reference } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,8 @@ import AiSuggestionDialog from './ai-suggestion-dialog';
 import PlagiarismResultDialog from './plagiarism-result-dialog';
 import { Label } from './ui/label';
 import RevisionHistoryDialog from './revision-history-dialog';
+import RichTextEditor from './rich-text-editor';
+import DOMPurify from 'dompurify';
 
 interface ThesisEditorProps {
   chapter: Chapter;
@@ -67,7 +69,11 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
     startGeneratingTransition(async () => {
       try {
         const result = await generateChapterDraft({ prompt });
-        setContent(prev => `${prev ? prev + '\n\n' : ''}${result.draft}`);
+        setContent(prev => {
+            const currentContent = prev || '';
+            const newContent = result.draft.replace(/\n/g, '<br>');
+            return `${currentContent}<br><br>${newContent}`;
+        });
         toast({
           title: "Draft Generated!",
           description: result.progress,
@@ -105,8 +111,10 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
   const handlePlagiarismCheck = () => {
     startCheckingPlagiarismTransition(async () => {
         try {
+            // Sanitize HTML content to plain text for analysis
+            const plainTextContent = DOMPurify.sanitize(content, { ALLOWED_TAGS: [] });
             const referenceContents = references.map(ref => ref.content);
-            const result = await checkPlagiarism({ chapterContent: content, references: referenceContents });
+            const result = await checkPlagiarism({ chapterContent: plainTextContent, references: referenceContents });
             setPlagiarismResult(result);
             setShowPlagiarismResult(true);
             toast({
@@ -152,13 +160,11 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2 space-y-4">
-               <Textarea
-                value={content}
-                onChange={e => setContent(e.target.value)}
-                placeholder={`Tulis konten untuk ${chapter.title} di sini...`}
-                className="min-h-[60vh] text-base"
-                readOnly={isReadOnly}
-              />
+               <RichTextEditor
+                 value={content}
+                 onChange={setContent}
+                 readOnly={isReadOnly}
+               />
                <p className={`text-sm text-muted-foreground transition-opacity duration-500 ${autosaveStatus === 'visible' ? 'opacity-100' : 'opacity-0'}`}>
                 All changes saved.
               </p>

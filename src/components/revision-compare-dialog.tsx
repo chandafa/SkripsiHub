@@ -4,11 +4,11 @@ import { useMemo } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { Revision } from '@/types';
 import { DiffMatchPatch } from 'diff-match-patch';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
+import DOMPurify from 'dompurify';
 
 interface RevisionCompareDialogProps {
   open: boolean;
@@ -18,14 +18,15 @@ interface RevisionCompareDialogProps {
 }
 
 const renderDiff = (diffs: [number, string][]) => {
-  return diffs.map(([type, text], index) => {
+  const diffHtml = diffs.map(([type, text], index) => {
+    const cleanText = DOMPurify.sanitize(text, { ALLOWED_TAGS: [] }); // Sanitize to plain text for diff
     const color = type === 1 ? 'bg-green-500/20' : type === -1 ? 'bg-red-500/20' : 'bg-transparent';
-    return (
-      <span key={index} className={`px-1 rounded ${color}`}>
-        {text}
-      </span>
-    );
-  });
+    // Replace newline characters with <br> for HTML rendering
+    const htmlText = cleanText.replace(/\n/g, '<br>');
+    return `<span key="${index}" class="px-1 rounded ${color}">${htmlText}</span>`;
+  }).join('');
+
+  return <div dangerouslySetInnerHTML={{ __html: diffHtml }} />;
 };
 
 
@@ -33,7 +34,10 @@ export default function RevisionCompareDialog({ open, onOpenChange, revision, cu
   const diffs = useMemo(() => {
     if (!revision) return null;
     const dmp = new DiffMatchPatch();
-    return dmp.diff_main(revision.content, currentContent);
+    // Sanitize both contents to plain text before diffing
+    const plainRevisionContent = DOMPurify.sanitize(revision.content, { ALLOWED_TAGS: [] });
+    const plainCurrentContent = DOMPurify.sanitize(currentContent, { ALLOWED_TAGS: [] });
+    return dmp.diff_main(plainRevisionContent, plainCurrentContent);
   }, [revision, currentContent]);
 
   if (!revision) return null;
