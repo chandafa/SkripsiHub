@@ -236,7 +236,7 @@ export default function AppLayout() {
               </Card>
             )}
             {activeView.type === 'chapter' && activeChapter && activeChapter.id !== 'cover' && (
-                <ThesisEditor key={activeChapter.id} chapter={activeChapter} onUpdate={updateChapter} />
+                <ThesisEditor key={activeChapter.id} chapter={activeChapter} onUpdate={updateChapter} references={thesis.references} />
             )}
         </div>
       </main>

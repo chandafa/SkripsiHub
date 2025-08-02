@@ -2,7 +2,7 @@
 
 import type { FC } from 'react';
 import { useState, useTransition, useEffect } from 'react';
-import { Chapter } from '@/types';
+import { Chapter, Reference } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,25 +11,31 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { generateChapterDraft } from '@/ai/flows/generate-chapter-draft';
 import { suggestAcademicPhrasing } from '@/ai/flows/suggest-academic-phrasing';
-import { Sparkles, Loader2, Bot, Quote } from 'lucide-react';
+import { checkPlagiarism, PlagiarismOutput } from '@/ai/flows/check-plagiarism';
+import { Sparkles, Loader2, Bot, Quote, ShieldCheck } from 'lucide-react';
 import AiSuggestionDialog from './ai-suggestion-dialog';
+import PlagiarismResultDialog from './plagiarism-result-dialog';
 import { Label } from './ui/label';
 
 interface ThesisEditorProps {
   chapter: Chapter;
   onUpdate: (chapterId: string, newContent: string, newTitle: string) => void;
+  references: Reference[];
 }
 
-const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
+const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, references }) => {
   const [content, setContent] = useState(chapter.content);
   const [title, setTitle] = useState(chapter.title);
   const [prompt, setPrompt] = useState('');
   const [isGenerating, startGeneratingTransition] = useTransition();
   const [isSuggesting, startSuggestingTransition] = useTransition();
+  const [isCheckingPlagiarism, startCheckingPlagiarismTransition] = useTransition();
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismOutput | null>(null);
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [showSuggestionDialog, setShowSuggestionDialog] = useState(false);
   const [showSuggestionsResult, setShowSuggestionsResult] = useState(false);
+  const [showPlagiarismResult, setShowPlagiarismResult] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<'hidden' | 'visible'>('hidden');
   const { toast } = useToast();
 
@@ -42,7 +48,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
             setAutosaveStatus('visible');
             setTimeout(() => setAutosaveStatus('hidden'), 2000);
         }
-    }, 1000); // 1-second debounce
+    }, 1000);
 
     return () => clearTimeout(handler);
   }, [content, title, chapter.id, onUpdate, chapter.content, chapter.title, isReadOnly]);
@@ -87,6 +93,27 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
              toast({
                 variant: 'destructive',
                 title: 'Error Getting Suggestions',
+                description: error instanceof Error ? error.message : 'An unknown error occurred.',
+            });
+        }
+    });
+  };
+
+  const handlePlagiarismCheck = () => {
+    startCheckingPlagiarismTransition(async () => {
+        try {
+            const referenceContents = references.map(ref => ref.content);
+            const result = await checkPlagiarism({ chapterContent: content, references: referenceContents });
+            setPlagiarismResult(result);
+            setShowPlagiarismResult(true);
+            toast({
+                title: "Analisis Selesai",
+                description: result.progress,
+            });
+        } catch(error) {
+            toast({
+                variant: 'destructive',
+                title: 'Error Menganalisis Plagiarisme',
                 description: error instanceof Error ? error.message : 'An unknown error occurred.',
             });
         }
@@ -163,8 +190,8 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
                             <DialogContent>
                                 <DialogHeader>
                                     <DialogTitle>Saran Kalimat Akademik</DialogTitle>
-                                    <DialogDescription>Masukkan topik untuk mendapatkan saran kalimat atau kutipan relevan.</DialogDescription>
-                                </Header>
+                                      <DialogDescription>Masukkan topik untuk mendapatkan saran kalimat atau kutipan relevan.</DialogDescription>
+                                    </DialogHeader> 
                                 <Input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Contoh: Etika penggunaan AI" />
                                 <DialogFooter>
                                     <Button onClick={handleSuggestPhrasing} disabled={isSuggesting}>
@@ -174,6 +201,10 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
                                 </DialogFooter>
                             </DialogContent>
                         </Dialog>
+                         <Button className="w-full justify-start gap-2" variant="outline" disabled={isReadOnly || isCheckingPlagiarism} onClick={handlePlagiarismCheck}>
+                            {isCheckingPlagiarism ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
+                            {isCheckingPlagiarism ? 'Menganalisis...' : 'Analisis Plagiarisme'}
+                        </Button>
                     </CardContent>
                 </Card>
             </div>
@@ -182,6 +213,7 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate }) => {
       </Card>
       
       <AiSuggestionDialog open={showSuggestionsResult} onOpenChange={setShowSuggestionsResult} suggestions={suggestions} originalPrompt={prompt} />
+      <PlagiarismResultDialog open={showPlagiarismResult} onOpenChange={setShowPlagiarismResult} result={plagiarismResult} />
     </div>
   );
 };
