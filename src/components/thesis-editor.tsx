@@ -17,8 +17,14 @@ import AiSuggestionDialog from './ai-suggestion-dialog';
 import PlagiarismResultDialog from './plagiarism-result-dialog';
 import { Label } from './ui/label';
 import RevisionHistoryDialog from './revision-history-dialog';
-import RichTextEditor from './rich-text-editor';
 import DOMPurify from 'dompurify';
+import dynamic from 'next/dynamic';
+import { Skeleton } from './ui/skeleton';
+
+const RichTextEditor = dynamic(() => import('./rich-text-editor'), {
+  ssr: false,
+  loading: () => <Skeleton className="h-[55vh] w-full" />,
+});
 
 interface ThesisEditorProps {
   chapter: Chapter;
@@ -250,3 +256,5 @@ const ThesisEditor: FC<ThesisEditorProps> = ({ chapter, onUpdate, onAddRevision,
 };
 
 export default ThesisEditor;
+
+    
