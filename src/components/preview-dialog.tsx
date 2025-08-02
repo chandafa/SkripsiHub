@@ -1,25 +1,20 @@
 "use client";
 
-import { useRef } from 'react';
 import { Thesis } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Eye, Printer } from 'lucide-react';
-import { useReactToPrint } from 'react-to-print';
 
 interface PreviewDialogProps {
   thesis: Thesis;
 }
 
 export default function PreviewDialog({ thesis }: PreviewDialogProps) {
-  const componentRef = useRef<HTMLDivElement>(null);
-  
-  const handlePrint = useReactToPrint({
-      content: () => componentRef.current,
-      documentTitle: thesis.title,
-  });
+  const handlePrint = () => {
+    window.print();
+  };
 
   return (
     <Dialog>
@@ -38,7 +33,7 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
         </DialogHeader>
         <div className="flex-1 min-h-0">
           <ScrollArea className="h-full w-full rounded-md border">
-              <div ref={componentRef} className="p-8">
+              <div id="printable-area" className="p-8 printable-area">
                 <article className="prose prose-sm dark:prose-invert max-w-none">
                     <h1 className="font-headline">{thesis.title}</h1>
                     <Separator className="my-6" />
