@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot, ListTree, Image as ImageIcon, Edit, Upload } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef, useTransition } from 'react';
+import { BookText, CheckCircle2, Circle, Library, Menu, Eye, Bot, ListTree, Image as ImageIcon, Edit, Upload, FileUp, Loader2 } from 'lucide-react';
 import { Thesis, Chapter, Reference, Revision } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -13,6 +13,8 @@ import ThesisEditor from '@/components/thesis-editor';
 import ReferenceManager from '@/components/reference-manager';
 import PreviewDialog from '@/components/preview-dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import mammoth from 'mammoth';
+import { importWordDocument } from '@/ai/flows/import-word-document';
 
 const initialThesis: Thesis = {
   id: 'skripsi-1',
@@ -45,8 +47,10 @@ export default function AppLayout() {
   const [isMounted, setIsMounted] = useState(false);
   const [showEditTitleDialog, setShowEditTitleDialog] = useState(false);
   const [newTitle, setNewTitle] = useState(thesis.title);
+  const [isImporting, startImportingTransition] = useTransition();
   const { toast } = useToast();
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -111,6 +115,58 @@ export default function AppLayout() {
       references: prev.references.filter(r => r.id !== refId),
     }));
   };
+
+  const handleFileImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.docx')) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Hanya file .docx yang didukung.' });
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        const arrayBuffer = e.target?.result;
+        if (arrayBuffer) {
+            startImportingTransition(async () => {
+                try {
+                    const { value: textContent } = await mammoth.extractRawText({ arrayBuffer: arrayBuffer as ArrayBuffer });
+                    const result = await importWordDocument({ textContent });
+                    
+                    setThesis(prev => {
+                      const updatedChapters = prev.chapters.map(existingChapter => {
+                        const importedChapter = result.chapters.find(c => c.id === existingChapter.id);
+                        if (importedChapter) {
+                          return {
+                            ...existingChapter,
+                            content: importedChapter.content,
+                            status: importedChapter.content ? 'in-progress' : 'empty',
+                          };
+                        }
+                        return existingChapter;
+                      });
+                      return { ...prev, chapters: updatedChapters };
+                    });
+
+                    toast({ title: 'Impor Berhasil', description: result.progress });
+                } catch (error) {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Error Mengimpor File',
+                        description: error instanceof Error ? error.message : 'Gagal memproses file Word.',
+                    });
+                } finally {
+                    // Reset file input
+                    if (fileInputRef.current) {
+                        fileInputRef.current.value = '';
+                    }
+                }
+            });
+        }
+    };
+    reader.readAsArrayBuffer(file);
+  };
   
   const activeChapter = useMemo(() => {
     if (activeView.type === 'chapter') {
@@ -155,6 +211,11 @@ export default function AppLayout() {
            <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => logoInputRef.current?.click()}>
             <Upload size={18} />
             Impor Logo Kampus
+          </Button>
+          <input type="file" ref={fileInputRef} onChange={handleFileImport} accept=".docx" className="hidden" />
+          <Button variant="ghost" className="w-full justify-start gap-2" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
+            {isImporting ? <Loader2 className="animate-spin" /> : <FileUp />}
+            {isImporting ? 'Mengurai Dokumen...' : 'Impor dari Word'}
           </Button>
           <Button
             variant={activeView.type === 'references' ? 'secondary' : 'ghost'}
