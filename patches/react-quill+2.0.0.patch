@@ -1,26 +1,77 @@
 diff --git a/node_modules/react-quill/lib/index.js b/node_modules/react-quill/lib/index.js
-index 2ac9807..f547c13 100644
+index 2a75904..e48157e 100644
 --- a/node_modules/react-quill/lib/index.js
 +++ b/node_modules/react-quill/lib/index.js
-@@ -370,7 +370,7 @@ class QuillComponent extends React.Component {
- 		// that we can use to focus the editor when appropriate.
- 		setRef: (ref) => {
- 			if (ref) {
--				this.editingArea = ReactDOM.findDOMNode(ref).querySelector('.ql-editor');
-+				this.editingArea = ref.editingArea;
- 			}
- 		},
+@@ -194,14 +194,14 @@
+ 		 */
+ 		/* eslint-disable-next-line react/no-find-dom-node */
+ 		var editor = this.getEditor();
+-		var el = ReactDOM.findDOMNode(this.getEditor().root);
++		var el = this.editor.current;
+ 		if (el === document.activeElement) return;
+ 		editor.focus();
+ 	},
  
-diff --git a/node_modules/react-quill/lib/component.js b/node_modules/react-quill/lib/component.js
-index 036e768..e592398 100644
---- a/node_modules/react-quill/lib/component.js
-+++ b/node_modules/react-quill/lib/component.js
-@@ -321,7 +321,7 @@ class QuillComponent extends React.Component {
- 		// that we can use to focus the editor when appropriate.
- 		setRef: function setRef(ref) {
- 			if (ref) {
--				this.editingArea = ReactDOM.findDOMNode(ref).querySelector('.ql-editor');
-+				this.editingArea = ref.editingArea;
- 			}
- 		},
+ 	blur: function blur() {
+ 		/* eslint-disable-next-line react/no-find-dom-node */
+-		var el = ReactDOM.findDOMNode(this.getEditor().root);
++		var el = this.editor.current;
+ 		el.blur();
+ 	},
  
+@@ -216,7 +216,7 @@
+ 	 */
+ 	getEditor: function getEditor() {
+ 		if (!this.editor) throw new Error('Accessing editor before it is mounted');
+-		return this.editor;
++		return this.editor.getEditor();
+ 	},
+ 
+ 	/**
+@@ -467,7 +467,7 @@
+ 
+ 			React.createElement('div', {
+ 				key: 2,
+-				ref: function (el) { self.editor = el; },
++				ref: this.editor,
+ 				className: 'ql-container ' + this.props.className,
+ 				style: this.props.style,
+ 				onKeyPress: this.props.onKeyPress,
+@@ -512,6 +512,7 @@
+ 			this.state.value
+ 		)
+ 	);
++	this.editor = React.createRef();
+ };
+ 
+ module.exports = Quill;
+diff --git a/node_modules/react-quill/lib/mixin.js b/node_modules/react-quill/lib/mixin.js
+index 4529f3d..ed94b59 100644
+--- a/node_modules/react-quill/lib/mixin.js
++++ b/node_modules/react-quill/lib/mixin.js
+@@ -15,14 +15,14 @@
+ 	 */
+ 	/* eslint-disable-next-line react/no-find-dom-node */
+ 	var editor = this.getEditor();
+-	var el = ReactDOM.findDOMNode(this.getEditor().root);
++	var el = this.editor.current;
+ 	if (el === document.activeElement) return;
+ 	editor.focus();
+ };
+ 
+ exports.blur = function () {
+ 	/* eslint-disable-next-line react/no-find-dom-node */
+-	var el = ReactDOM.findDOMNode(this.getEditor().root);
++	var el = this.editor.current;
+ 	el.blur();
+ };
+ 
+@@ -32,7 +32,7 @@
+  */
+ exports.getEditor = function () {
+ 	if (!this.editor) throw new Error('Accessing editor before it is mounted');
+-	return this.editor;
++	return this.editor.getEditor();
+ };
+ 
+ /**
