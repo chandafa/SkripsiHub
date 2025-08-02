@@ -138,6 +138,16 @@ export default function PreviewDialog({ thesis }: PreviewDialogProps) {
             ],
         },
         sections: [{
+            properties: {
+                page: {
+                    margin: {
+                        top: 1701,    // 3cm
+                        right: 1701,  // 3cm
+                        bottom: 1701, // 3cm
+                        left: 2268,   // 4cm
+                    },
+                },
+            },
             children,
         }],
     });
